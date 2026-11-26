@@ -19,7 +19,7 @@
   .code{font-size:13px;color:var(--mute);font-weight:bold}
   h1{font-size:22px;margin:4px 0 10px;line-height:1.25}
   .badge{display:inline-block;color:#fff;font-size:13px;font-weight:bold;padding:4px 12px;border-radius:99px}
-  .estado{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:12px 14px;border-radius:10px;background:#F9FAFB;border:1px solid var(--line);border-left:6px solid #475467}
+  .estado{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:12px 14px;border-radius:10px;background:#F9FAFB;border:1px solid var(--line);border-left:6px solid #475467}
   .estado span.lbl{font-size:13px;color:var(--mute);font-weight:bold;text-transform:uppercase;letter-spacing:.5px}
   .estado .badge{font-size:15px;padding:6px 14px}
   table{width:100%;border-collapse:collapse;margin-top:14px}
@@ -47,10 +47,19 @@
 var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS5n_Y99tOhDVajxcFcQFSCWbFQN2KDK5bNydPfepX4qcKPUeuFX_oPP9denpdHQ04NdST4--VeLIHt/pub?gid=746410264&single=true&output=csv";
 
 var CAMPOS = ['Categoría','Marca','Modelo','Número de serie','Sede','Área','Ubicación exacta',
-              'Responsable actual','Condición física','Fecha de compra','Fin de garantía','Fecha de último inventario'];
+              'Responsable actual','Fecha de compra','Fin de garantía','Fecha de último inventario'];
 var COLORES = {'Asignado':'#0A7D3B','Disponible':'#0436C0','En mantenimiento':'#B45309','En préstamo':'#B45309',
                'Dado de baja':'#B42318','Extraviado':'#B42318','Por inventariar':'#475467'};
+var COLORES_COND = {'excelente':'#0A7D3B','bueno':'#0436C0','regular':'#B45309','deficiente':'#B42318','malo':'#B42318','danado':'#B42318'};
 var out = document.getElementById('out');
+function norm(k){ return (k||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+function campo(rec,k){ var n=norm(k); for(var x in rec){ if(norm(x)===n) return (rec[x]||'').trim(); } return ''; }
+function caja(titulo,valor,color){
+  var box=document.createElement('div'); box.className='estado'; box.style.borderLeftColor=color;
+  var lbl=document.createElement('span'); lbl.className='lbl'; lbl.textContent=titulo; box.appendChild(lbl);
+  var s=document.createElement('span'); s.className='badge'; s.textContent=valor||'Sin registrar'; s.style.background=color; box.appendChild(s);
+  out.appendChild(box);
+}
 
 function parseCSV(t){
   var rows=[],row=[],f='',q=false,i,c;
@@ -73,16 +82,13 @@ function show(rec){
   out.className='body'; out.textContent='';
   var d=document.createElement('div'); d.className='code'; d.textContent=rec['Código de inventario']; out.appendChild(d);
   var h=document.createElement('h1'); h.textContent=rec['Descripción / nombre del equipo']||rec['Categoría']||''; out.appendChild(h);
-  var est=rec['Estado del activo'];
-  est=(est||'').trim();
-  var color=COLORES[est]||'#475467';
-  var box=document.createElement('div'); box.className='estado'; box.style.borderLeftColor=color;
-  var lbl=document.createElement('span'); lbl.className='lbl'; lbl.textContent='Estado del activo'; box.appendChild(lbl);
-  var s=document.createElement('span'); s.className='badge'; s.textContent=est||'Sin registrar'; s.style.background=color; box.appendChild(s);
-  out.appendChild(box);
+  var cond=campo(rec,'Condición física');
+  caja('Condición física',cond,COLORES_COND[norm(cond)]||'#475467');
+  var est=campo(rec,'Estado del activo');
+  caja('Estado del activo',est,COLORES[est]||'#475467');
   var t=document.createElement('table');
   CAMPOS.forEach(function(k){
-    var v=(rec[k]||'').trim(); if(!v) return;
+    var v=campo(rec,k); if(!v) return;
     var tr=document.createElement('tr'), th=document.createElement('th'), td=document.createElement('td');
     th.textContent=k; td.textContent=v; tr.appendChild(th); tr.appendChild(td); t.appendChild(tr);
   });
