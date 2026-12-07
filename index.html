@@ -48,6 +48,9 @@
           font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--orange),#FF8A3D)}
   .person b{display:block;font-size:15px}
   .person span{font-size:13px;color:var(--mute)}
+  .person.free{background:#fff;border-style:dashed}
+  .person.free .avatar{background:#CBD5E1;font-size:18px}
+  .person.free b{color:var(--mute)}
 
   .list{border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .row{display:flex;justify-content:space-between;gap:14px;padding:12px 14px;font-size:14px}
@@ -89,9 +92,10 @@ var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS5n_Y99tOhDVajxc
 
 var CAMPOS = ['Categoría','Marca','Modelo','Número de serie','Sede','Ubicación exacta',
               'Fecha de compra','Fin de garantía','Fecha de último inventario'];
-var COLORES = {'asignado':'#16A34A','disponible':'#2563EB','en mantenimiento':'#D97706','en prestamo':'#D97706',
-               'dado de baja':'#DC2626','extraviado':'#DC2626','por inventariar':'#64748B'};
-var COLORES_COND = {'excelente':'#16A34A','bueno':'#2563EB','regular':'#D97706','deficiente':'#DC2626','malo':'#DC2626','danado':'#DC2626'};
+var COLORES = {'asignado':'#2563EB','disponible':'#16A34A','en mantenimiento':'#D97706','en prestamo':'#7C3AED',
+               'dado de baja':'#DC2626','extraviado':'#9F1239','por inventariar':'#64748B'};
+var COLORES_COND = {'excelente':'#16A34A','bueno':'#0D9488','regular':'#D97706','deficiente':'#DC2626','malo':'#DC2626',
+                    'danado':'#DC2626','sin revisar':'#64748B','no aplica':'#64748B'};
 var out = document.getElementById('out');
 
 function norm(k){ return (k||'').toString().normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
@@ -122,7 +126,7 @@ function cargando(){
   out.innerHTML='<i style="width:35%"></i><i style="width:70%;height:22px"></i><i style="width:90%"></i><i style="width:80%"></i><i style="width:60%"></i>';
 }
 function stat(titulo, valor, color){
-  var s=el('div','stat'); s.style.borderTopColor=color;
+  var s=el('div','stat'); s.style.borderColor=color+'40'; s.style.borderTopColor=color; s.style.background=color+'14';
   s.appendChild(el('div','k',titulo));
   var v=el('div','v'); var d=el('span','dot'); d.style.background=color; v.appendChild(d);
   var t=el('span',null,valor||'Sin registrar'); t.style.color=color; v.appendChild(t);
@@ -145,12 +149,21 @@ function show(rec){
   out.appendChild(stats);
 
   var resp=campo(rec,'Responsable actual'), area=campo(rec,'Área');
-  if(resp||area){
-    var sec=el('div','section'); sec.appendChild(el('h2',null,'Responsable'));
-    var p=el('div','person'); p.appendChild(el('div','avatar',iniciales(resp||area)));
-    var tx=el('div'); tx.appendChild(el('b',null,resp||'—')); if(area) tx.appendChild(el('span',null,area));
-    p.appendChild(tx); sec.appendChild(p); out.appendChild(sec);
+  var SIN_RESP={'disponible':'Equipo disponible para asignación','dado de baja':'Equipo dado de baja',
+                'extraviado':'Equipo reportado como extraviado','por inventariar':'Pendiente de inventario'};
+  var libre = (norm(est) in SIN_RESP) || !resp;
+  var sec=el('div','section'); sec.appendChild(el('h2',null,'Responsable'));
+  var p=el('div', libre ? 'person free' : 'person');
+  var tx=el('div');
+  if(libre){
+    p.appendChild(el('div','avatar','—'));
+    tx.appendChild(el('b',null,'Sin responsable asignado'));
+    if(SIN_RESP[norm(est)]) tx.appendChild(el('span',null,SIN_RESP[norm(est)]));
+  } else {
+    p.appendChild(el('div','avatar',iniciales(resp)));
+    tx.appendChild(el('b',null,resp)); if(area) tx.appendChild(el('span',null,area));
   }
+  p.appendChild(tx); sec.appendChild(p); out.appendChild(sec);
 
   var list=el('div','list');
   CAMPOS.forEach(function(k){
